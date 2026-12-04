@@ -13,6 +13,7 @@ const statusPill = $('statusPill');
 const convSelect = $('convSelect');
 const btnAutoFollow = $('btnAutoFollow');
 const btnAutoTranslate = $('btnAutoTranslate');
+const btnScope = $('btnScope');
 const btnWordToggle = $('btnWordToggle');
 const btnMode = $('btnMode');
 const btnRetranslateAll = $('btnRetranslateAll');
@@ -50,12 +51,14 @@ let state = {
     displayMode: 'zh',
     autoFollow: true,
     autoTranslate: true,
+    translateScope: 'latest_turn',
     wordTranslateEnabled: true,
   },
 };
 let selectedConvId = '';
 let autoFollow = true;
 let autoTranslate = true;
+let translateScope = 'latest_turn';
 let wordTranslateEnabled = true;
 let displayMode = 'zh';
 let settingsOpen = false;
@@ -151,6 +154,9 @@ function applyState(next) {
     if (typeof next.settings.autoTranslate === 'boolean') {
       autoTranslate = next.settings.autoTranslate;
     }
+    if (typeof next.settings.translateScope === 'string') {
+      translateScope = next.settings.translateScope;
+    }
     if (typeof next.settings.wordTranslateEnabled === 'boolean') {
       wordTranslateEnabled = next.settings.wordTranslateEnabled;
     }
@@ -181,6 +187,9 @@ function renderHeader() {
   btnAutoTranslate.classList.toggle('active', autoTranslate);
   btnAutoTranslate.classList.toggle('off-state', !autoTranslate);
 
+  btnScope.textContent = translateScope === 'all' ? '全部轮次' : '仅最新轮';
+  btnScope.classList.toggle('active', translateScope === 'latest_turn');
+
   btnWordToggle.textContent = wordTranslateEnabled ? '划词译读: 开' : '划词译读: 关';
   btnWordToggle.classList.toggle('active', wordTranslateEnabled);
   btnWordToggle.classList.toggle('off-state', !wordTranslateEnabled);
@@ -188,7 +197,10 @@ function renderHeader() {
   btnAutoFollow.classList.toggle('active', autoFollow);
   btnMode.textContent = displayMode === 'bilingual' ? '中英对照' : '仅中文';
   btnMode.classList.toggle('active', displayMode === 'bilingual');
-  btnRetranslateAll.textContent = autoTranslate ? '重翻' : '翻译全部';
+  btnRetranslateAll.textContent =
+    translateScope === 'all'
+      ? (autoTranslate ? '重翻全部' : '翻译全部')
+      : (autoTranslate ? '重翻本轮' : '翻译本轮');
 
   // Update conversation dropdown only if list changed
   const convs = state.conversations || [];
@@ -237,6 +249,12 @@ function renderTimeline() {
     return;
   }
 
+  // Precompute which turns have any untranslated/paused steps
+  const turnHasPaused = new Set();
+  for (const s of steps) {
+    if (s.status === 'paused' || s.status === 'error') turnHasPaused.add(s.turnIndex);
+  }
+
   let html = '';
   let lastTurn = -1;
   steps.forEach((step, idx) => {
@@ -245,10 +263,15 @@ function renderTimeline() {
       const promptPreview = step.turnPrompt
         ? step.turnPrompt.slice(0, 70) + (step.turnPrompt.length > 70 ? '…' : '')
         : '对话轮次';
+      const isLatest = step.turnIndex === state.latestTurnIndex;
+      const turnBtnHtml = turnHasPaused.has(step.turnIndex)
+        ? `<button class="btn turn-action" data-action="translate-turn" data-turn="${step.turnIndex}">翻译本轮</button>`
+        : '';
       html += `
         <div class="turn-divider">
-          <span class="turn-num">第 ${step.turnIndex} 轮</span>
+          <span class="turn-num">第 ${step.turnIndex} 轮${isLatest ? ' · 最新' : ''}</span>
           <span class="turn-text" title="${escapeHtml(step.turnPrompt || '')}">${escapeHtml(promptPreview)}</span>
+          ${turnBtnHtml}
         </div>`;
     }
 
@@ -871,6 +894,25 @@ timeline.addEventListener('click', async (ev) => {
   const btn = ev.target.closest('button[data-action]');
   if (!btn) return;
   const action = btn.dataset.action;
+
+  if (action === 'translate-turn') {
+    const turnIndex = Number(btn.dataset.turn);
+    if (Number.isNaN(turnIndex)) return;
+    btn.disabled = true;
+    try {
+      const res = await app.callServerTool({
+        name: 'app_retranslate',
+        arguments: { conversationId: state.activeConversationId, turnIndex },
+      });
+      if (res?.structuredContent) applyState(res.structuredContent);
+      showToast(`正在翻译第 ${turnIndex} 轮思考…`);
+      schedulePoll(500);
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
+
   const stepIndex = Number(btn.dataset.step);
   const step = (state.steps || []).find((s) => s.stepIndex === stepIndex);
   if (!step) return;
@@ -936,6 +978,18 @@ btnAutoTranslate.addEventListener('click', async () => {
   showToast(autoTranslate ? '已开启自动翻译思考过程' : '已关闭自动翻译（按需手动开启）');
 });
 
+btnScope.addEventListener('click', async () => {
+  translateScope = translateScope === 'latest_turn' ? 'all' : 'latest_turn';
+  renderHeader();
+  await app
+    .callServerTool({ name: 'app_save_settings', arguments: { translateScope } })
+    .catch(() => {});
+  lastRenderSig = '';
+  await pollOnce();
+  if (autoTranslate) schedulePoll(400);
+  showToast(translateScope === 'latest_turn' ? '已切换：仅自动翻译最新一轮对话' : '已切换：自动翻译全部轮次');
+});
+
 btnWordToggle.addEventListener('click', async () => {
   wordTranslateEnabled = !wordTranslateEnabled;
   if (!wordTranslateEnabled) hideSelBtn();
@@ -962,7 +1016,7 @@ btnRetranslateAll.addEventListener('click', async () => {
       arguments: { conversationId: state.activeConversationId },
     });
     if (res?.structuredContent) applyState(res.structuredContent);
-    showToast('正在用当前引擎重翻全部思考…');
+    showToast(translateScope === 'all' ? '正在重翻全部思考…' : '正在重翻最新一轮思考…');
     schedulePoll(500);
   } finally {
     btnRetranslateAll.disabled = false;

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   displayMode: 'zh', // 'zh' | 'bilingual'
   autoFollow: true,
   autoTranslate: true, // 自动后台翻译思考过程开关
+  translateScope: 'latest_turn', // 'latest_turn' (仅最新一轮) | 'all' (全部轮次)
   wordTranslateEnabled: true, // 划词翻译/朗读悬浮按钮开关
   proxyUrl: '', // 留空自动读取环境变量或 Windows 系统代理；填 direct 可强制直连
   geminiApiKey: '',

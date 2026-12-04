@@ -315,6 +315,11 @@
       white-space: nowrap;
       flex: 1 1 auto;
     }
+    .turn-action {
+      flex: 0 0 auto;
+      font-size: 11px;
+      padding: 1px 6px;
+    }
 
     .card {
       border: 1px solid var(--border-secondary);
@@ -562,9 +567,10 @@
         <button id="btnAutoFollow" class="btn active" title="自动跟随最新活跃的对话">自动跟随</button>
       </div>
       <div class="toggles-row">
+        <button id="btnScope" class="btn active" title="切换默认仅翻译最新一轮对话，还是翻译全部历史轮次">仅最新轮</button>
         <button id="btnWordToggle" class="btn active" title="开启或关闭划词翻译与朗读悬浮工具条">划词译读: 开</button>
         <button id="btnMode" class="btn" title="切换仅中文或中英对照">仅中文</button>
-        <button id="btnRetranslateAll" class="btn" title="使用当前引擎重新翻译本对话">重翻</button>
+        <button id="btnRetranslateAll" class="btn" title="使用当前引擎重新翻译当前范围">重翻本轮</button>
       </div>
     </header>
 

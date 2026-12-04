@@ -29,7 +29,13 @@ const translator = new TranslationManager(resolveDataDir());
 /**
  * Build full UI snapshot for a conversation (triggers non-blocking background translations).
  */
-function buildState({ conversationId = '', autoFollow, forceRetranslate = false, forceStepIndex = null } = {}) {
+function buildState({
+  conversationId = '',
+  autoFollow,
+  forceRetranslate = false,
+  forceStepIndex = null,
+  forceTurnIndex = null,
+} = {}) {
   const settings = translator.getSettings();
   const effectiveAutoFollow = typeof autoFollow === 'boolean' ? autoFollow : settings.autoFollow;
   const conversations = listConversations(30);
@@ -48,6 +54,7 @@ function buildState({ conversationId = '', autoFollow, forceRetranslate = false,
       activeConversationId: '',
       title: '暂无对话记录',
       updatedAtMs: 0,
+      latestTurnIndex: 0,
       steps: [],
       pendingCount: 0,
       settings: sanitizeSettingsForState(settings),
@@ -63,6 +70,7 @@ function buildState({ conversationId = '', autoFollow, forceRetranslate = false,
       activeConversationId: target.id,
       title: target.title,
       updatedAtMs: target.mtimeMs,
+      latestTurnIndex: 0,
       steps: [],
       pendingCount: 0,
       error: `读取对话记录失败: ${err instanceof Error ? err.message : String(err)}`,
@@ -70,16 +78,27 @@ function buildState({ conversationId = '', autoFollow, forceRetranslate = false,
     };
   }
 
+  const latestTurnIndex =
+    parsed.steps.length > 0
+      ? parsed.steps.reduce((max, s) => (s.turnIndex > max ? s.turnIndex : max), 0)
+      : 0;
+  const scope = settings.translateScope === 'all' ? 'all' : 'latest_turn';
+
   let pendingCount = 0;
   // Translate newest steps first so user sees current step fastest
   const stepResults = new Array(parsed.steps.length);
   for (let i = parsed.steps.length - 1; i >= 0; i -= 1) {
     const step = parsed.steps[i];
+    const isLatestTurn = step.turnIndex === latestTurnIndex;
+    const allowAutoForStep =
+      settings.autoTranslate !== false && (scope === 'all' || isLatestTurn);
     const shouldForce =
-      forceRetranslate || (forceStepIndex !== null && step.stepIndex === forceStepIndex);
+      (forceRetranslate && (scope === 'all' || isLatestTurn)) ||
+      (forceStepIndex !== null && step.stepIndex === forceStepIndex) ||
+      (forceTurnIndex !== null && step.turnIndex === forceTurnIndex);
     const tr = translator.getOrQueue(step.thinking, {
       force: shouldForce,
-      autoTranslate: settings.autoTranslate !== false,
+      autoTranslate: allowAutoForStep,
     });
     if (tr.status === 'translating') pendingCount += 1;
     stepResults[i] = {
@@ -103,6 +122,7 @@ function buildState({ conversationId = '', autoFollow, forceRetranslate = false,
     activeConversationId: target.id,
     title: parsed.title || target.title,
     updatedAtMs: parsed.updatedAtMs,
+    latestTurnIndex,
     steps: stepResults,
     pendingCount,
     settings: sanitizeSettingsForState(settings),
@@ -115,6 +135,7 @@ function sanitizeSettingsForState(s) {
     displayMode: s.displayMode,
     autoFollow: s.autoFollow,
     autoTranslate: s.autoTranslate !== false,
+    translateScope: s.translateScope === 'all' ? 'all' : 'latest_turn',
     wordTranslateEnabled: s.wordTranslateEnabled !== false,
     proxyUrl: s.proxyUrl || '',
     geminiModel: s.geminiModel,
@@ -241,20 +262,23 @@ registerAppTool(
   'app_retranslate',
   {
     title: 'Retranslate Thinking',
-    description: 'App-only: force retranslate one step or all steps in current conversation.',
+    description: 'App-only: force retranslate one step, one turn, or active scope in current conversation.',
     inputSchema: {
       conversationId: z.string().optional(),
       stepIndex: z.number().optional(),
+      turnIndex: z.number().optional(),
     },
     _meta: APP_ONLY_META,
   },
   async (args = {}) => {
     const hasStep = typeof args?.stepIndex === 'number';
+    const hasTurn = typeof args?.turnIndex === 'number';
     const state = buildState({
       conversationId: args?.conversationId || '',
       autoFollow: args?.conversationId ? false : undefined,
-      forceRetranslate: !hasStep,
+      forceRetranslate: !hasStep && !hasTurn,
       forceStepIndex: hasStep ? args.stepIndex : null,
+      forceTurnIndex: hasTurn ? args.turnIndex : null,
     });
     return {
       content: [{ type: 'text', text: 'ok' }],
@@ -292,6 +316,7 @@ registerAppTool(
       displayMode: z.enum(['zh', 'bilingual']).optional(),
       autoFollow: z.boolean().optional(),
       autoTranslate: z.boolean().optional(),
+      translateScope: z.enum(['latest_turn', 'all']).optional(),
       wordTranslateEnabled: z.boolean().optional(),
       proxyUrl: z.string().optional(),
       geminiApiKey: z.string().optional(),
