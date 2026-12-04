@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>中文思考过程</title>
+  <style>
+    :root {
+      --bg-primary: var(--color-background-primary, #ffffff);
+      --bg-secondary: var(--color-background-secondary, #f6f7f9);
+      --bg-tertiary: var(--color-background-tertiary, #eceef2);
+      --bg-info: var(--color-background-info, rgba(59, 130, 246, 0.12));
+      --bg-danger: var(--color-background-danger, rgba(239, 68, 68, 0.12));
+      --bg-success: var(--color-background-success, rgba(16, 185, 129, 0.12));
+      --text-primary: var(--color-text-primary, #1f2328);
+      --text-secondary: var(--color-text-secondary, #57606a);
+      --text-tertiary: var(--color-text-tertiary, #8c959f);
+      --text-info: var(--color-text-info, #2563eb);
+      --text-danger: var(--color-text-danger, #dc2626);
+      --text-success: var(--color-text-success, #059669);
+      --border-primary: var(--color-border-primary, rgba(128, 128, 128, 0.22));
+      --border-secondary: var(--color-border-secondary, rgba(128, 128, 128, 0.14));
+      --ring-primary: var(--color-ring-primary, #3b82f6);
+      --font-sans: var(--font-sans, system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.6;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-height: 360px;
+    }
+
+    /* Header */
+    .header {
+      flex: 0 0 auto;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border-secondary);
+      background: var(--bg-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 13.5px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-success);
+      flex: 0 0 auto;
+    }
+    .dot.busy {
+      background: var(--text-info);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .dot.paused { background: #d97706; }
+    .dot.err { background: var(--text-danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-secondary);
+      border-radius: 999px;
+      padding: 1px 7px;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--bg-tertiary); }
+    .btn.active {
+      background: var(--bg-info);
+      color: var(--text-info);
+      border-color: var(--ring-primary);
+      font-weight: 600;
+    }
+    .btn.primary {
+      background: var(--ring-primary);
+      color: #ffffff;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 2px 6px;
+    }
+    .btn.ghost:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggles-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .btn.off-state {
+      color: var(--text-tertiary);
+      background: var(--bg-primary);
+      border-style: dashed;
+    }
+
+    .conv-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .conv-select:focus { border-color: var(--ring-primary); }
+
+    /* Settings panel */
+    .settings-panel {
+      flex: 0 0 auto;
+      border-bottom: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      padding: 12px;
+      max-height: 62vh;
+      overflow-y: auto;
+      display: none;
+    }
+    .settings-panel.open { display: block; }
+
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--ring-primary); }
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .settings-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .test-box {
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      display: none;
+      word-break: break-word;
+    }
+    .test-box.ok {
+      display: block;
+      background: var(--bg-success);
+      color: var(--text-success);
+    }
+    .test-box.err {
+      display: block;
+      background: var(--bg-danger);
+      color: var(--text-danger);
+    }
+
+    /* Timeline */
+    .timeline-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .timeline {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-secondary);
+      padding: 28px 16px;
+      max-width: 280px;
+    }
+    .empty-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .turn-divider {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--bg-secondary);
+      border-left: 3px solid var(--ring-primary);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .turn-num {
+      font-weight: 700;
+      color: var(--text-info);
+      flex: 0 0 auto;
+    }
+    .turn-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1 1 auto;
+    }
+
+    .card {
+      border: 1px solid var(--border-secondary);
+      background: var(--bg-secondary);
+      border-radius: var(--radius);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+    .step-badge {
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-tertiary);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .provider-tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--bg-info);
+      color: var(--text-info);
+      font-weight: 500;
+    }
+    .card-tools {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .thought-zh {
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .thought-zh p {
+      margin: 0 0 8px 0;
+    }
+    .thought-zh p:last-child { margin-bottom: 0; }
+    .thought-zh code, .thought-en code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: var(--bg-tertiary);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .translating-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-info);
+      font-weight: 500;
+    }
+    .spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--border-primary);
+      border-top-color: var(--text-info);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .err-banner {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-danger);
+      color: var(--text-danger);
+      font-size: 11.5px;
+    }
+
+    .thought-en {
+      border-top: 1px dashed var(--border-primary);
+      padding-top: 7px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .thought-en.hidden { display: none; }
+
+    .tool-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding-top: 2px;
+    }
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      background: var(--bg-primary);
+      border: 1px solid var(--border-secondary);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .jump-bottom {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 5;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+      display: none;
+    }
+    .jump-bottom.show { display: inline-flex; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+      z-index: 20;
+    }
+    .toast.show { opacity: 0.94; }
+
+    /* Inline word selection floating toolbar & swapped word */
+    .sel-action-bar {
+      position: fixed;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      height: 26px;
+      padding: 0 2px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      background: var(--ring-primary);
+      color: #ffffff;
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.34);
+      user-select: none;
+    }
+    .sel-action-bar.show { display: inline-flex; }
+
+    .sel-bar-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      padding: 4px 7px;
+      height: 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      transition: background 0.12s ease;
+    }
+    .sel-bar-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .sel-bar-btn:active { background: rgba(255, 255, 255, 0.28); }
+    .sel-bar-btn.loading { opacity: 0.85; cursor: wait; }
+    .sel-bar-btn.speaking { background: rgba(255, 255, 255, 0.24); }
+
+    .sel-bar-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.35);
+      flex: 0 0 auto;
+    }
+
+    .paused-tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--bg-tertiary);
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+
+    .word-swap {
+      display: inline;
+      padding: 0 3px;
+      margin: 0 1px;
+      border-radius: 4px;
+      background: rgba(59, 130, 246, 0.18);
+      color: var(--text-info);
+      border-bottom: 1.5px dashed rgba(59, 130, 246, 0.7);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .word-swap:hover {
+      background: rgba(59, 130, 246, 0.28);
+    }
+    .word-swap.is-translated {
+      background: rgba(59, 130, 246, 0.22);
+      border-bottom-style: solid;
+      font-weight: 500;
+    }
+    .word-swap.is-active {
+      outline: 1.5px solid var(--ring-primary);
+      outline-offset: 0.5px;
+    }
+    .word-swap.is-loading {
+      opacity: 0.65;
+      animation: pulse 1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <span id="statusDot" class="dot"></span>
+          <span>中文思考过程</span>
+          <span id="statusPill" class="status-pill">连接中…</span>
+        </div>
+        <div class="header-actions">
+          <button id="btnAutoTranslate" class="btn active" title="开启或关闭自动翻译（关闭后仅在需要时手动打开或单条翻译）">翻译: 开</button>
+          <button id="btnSettings" class="btn" title="翻译引擎设置">⚙</button>
+        </div>
+      </div>
+      <div class="controls-row">
+        <select id="convSelect" class="conv-select" title="选择要查看的对话"></select>
+        <button id="btnAutoFollow" class="btn active" title="自动跟随最新活跃的对话">自动跟随</button>
+      </div>
+      <div class="toggles-row">
+        <button id="btnWordToggle" class="btn active" title="开启或关闭划词翻译与朗读悬浮工具条">划词译读: 开</button>
+        <button id="btnMode" class="btn" title="切换仅中文或中英对照">仅中文</button>
+        <button id="btnRetranslateAll" class="btn" title="使用当前引擎重新翻译本对话">重翻</button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="selEngine">翻译引擎（模型内部始终保持纯英文思考）</label>
+          <select id="selEngine">
+            <option value="auto">自动免费（Google 免Key 优先 + MyMemory 兜底）</option>
+            <option value="google-c5">Google 翻译（免Key，速度快）</option>
+            <option value="mymemory">MyMemory 翻译（免Key 备用）</option>
+            <option value="google-gtx">Google GTX（免Key 备用）</option>
+            <option value="gemini">Google Gemini API（免费层 Key，技术术语更地道）</option>
+            <option value="openai">OpenAI 兼容 API（智谱 GLM-4-Flash / DeepSeek 等）</option>
+          </select>
+        </div>
+
+        <div id="geminiFields" class="settings-grid" style="display:none;">
+          <div class="field">
+            <label for="inpGeminiKey">Gemini API Key（Google AI Studio 免费申请）</label>
+            <input id="inpGeminiKey" type="password" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="inpGeminiModel">Gemini 模型名称</label>
+            <input id="inpGeminiModel" type="text" placeholder="gemini-2.5-flash" />
+          </div>
+        </div>
+
+        <div id="openaiFields" class="settings-grid" style="display:none;">
+          <div class="field">
+            <label>快捷预设</label>
+            <div class="preset-row">
+              <button type="button" class="btn" data-preset="zhipu">智谱 GLM-4-Flash (免费)</button>
+              <button type="button" class="btn" data-preset="deepseek">DeepSeek</button>
+              <button type="button" class="btn" data-preset="siliconflow">硅基流动</button>
+              <button type="button" class="btn" data-preset="groq">Groq</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inpOpenaiBase">API Base URL</label>
+            <input id="inpOpenaiBase" type="text" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+          </div>
+          <div class="field">
+            <label for="inpOpenaiModel">模型名称</label>
+            <input id="inpOpenaiModel" type="text" placeholder="glm-4-flash" />
+          </div>
+          <div class="field">
+            <label for="inpOpenaiKey">API Key</label>
+            <input id="inpOpenaiKey" type="password" placeholder="sk-..." autocomplete="off" />
+            <span class="field-hint">Key 仅保存在本机插件数据目录，永远不会发送给对话模型。</span>
+          </div>
+        </div>
+
+        <div id="testBox" class="test-box"></div>
+
+        <div class="settings-footer">
+          <div style="display:flex;gap:6px;">
+            <button id="btnTest" type="button" class="btn">测试翻译</button>
+            <button id="btnClearCache" type="button" class="btn">清空缓存</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnCancelSettings" type="button" class="btn">关闭</button>
+            <button id="btnSaveSettings" type="button" class="btn primary">保存并生效</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="timeline-wrap">
+      <main id="timeline" class="timeline">
+        <div class="empty">
+          <div class="empty-title">正在读取思考记录…</div>
+          <div>模型内部保持原版英文推理，这里会自动翻译为中文展示。</div>
+        </div>
+      </main>
+      <button id="btnJumpBottom" class="btn primary jump-bottom">↓ 最新思考</button>
+    </div>
+  </div>
+  <div id="selActionBar" class="sel-action-bar" role="toolbar" aria-label="划词操作">
+    <button id="selTranslateBtn" type="button" class="sel-bar-btn" title="点击在中英文之间切换">译 翻译</button>
+    <span class="sel-bar-sep"></span>
+    <button id="selSpeakBtn" type="button" class="sel-bar-btn" title="朗读当前选中的词语">🔊 朗读</button>
+  </div>
+  <div id="toast" class="toast"></div>
+  <!-- INLINE_APP_SCRIPT -->
+</body>
+</html>

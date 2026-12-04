@@ -1,0 +1,19 @@
+{
+  "name": "antigravity-thinking-zh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Antigravity MCP App plugin that displays AI English thinking process translated into Chinese in a side pane without polluting model context.",
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

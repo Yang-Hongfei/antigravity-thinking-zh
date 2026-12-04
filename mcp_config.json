@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "panel": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/src/server.mjs"
+      ],
+      "env": {
+        "THINKING_ZH_DATA_DIR": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

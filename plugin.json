@@ -1,0 +1,18 @@
+{
+  "name": "thinking-zh",
+  "displayName": "中文思考过程",
+  "version": "1.0.0",
+  "description": "在侧边栏实时将 Antigravity 模型的内部英文思考过程翻译为中文展示，保持模型内部纯英文推理且零上下文污染。",
+  "author": {
+    "name": "Yang-Hongfei",
+    "url": "https://github.com/Yang-Hongfei"
+  },
+  "repository": "https://github.com/Yang-Hongfei/antigravity-thinking-zh",
+  "homepage": "https://github.com/Yang-Hongfei/antigravity-thinking-zh",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开中文思考侧边栏面板",
+    "查看当前对话的中文思考过程",
+    "在中文思考面板中切换翻译引擎"
+  ]
+}
