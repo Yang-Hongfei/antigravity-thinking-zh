@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
+import { smartFetch, resolveProxyUrl } from './http-client.mjs';
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -11,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   autoFollow: true,
   autoTranslate: true, // 自动后台翻译思考过程开关
   wordTranslateEnabled: true, // 划词翻译/朗读悬浮按钮开关
+  proxyUrl: '', // 留空自动读取环境变量或 Windows 系统代理；填 direct 可强制直连
   geminiApiKey: '',
   geminiModel: 'gemini-2.5-flash',
   openaiBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
@@ -69,16 +71,17 @@ function chunkText(text, maxChars = 1200) {
   return chunks;
 }
 
-async function translateGoogleC5(text, targetLang = 'zh-CN') {
+async function translateGoogleC5(text, targetLang = 'zh-CN', proxyUrl = '') {
   const chunks = chunkText(text, 1200);
   const out = [];
   for (const chunk of chunks) {
     const url =
       `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=${encodeURIComponent(targetLang)}&q=` +
       encodeURIComponent(chunk);
-    const res = await fetch(url, {
+    const res = await smartFetch(url, {
       headers: { 'User-Agent': USER_AGENT },
-      signal: AbortSignal.timeout(10000),
+      timeoutMs: 10000,
+      proxyUrl,
     });
     if (!res.ok) throw new Error(`Google-C5 HTTP ${res.status}`);
     const data = await res.json();
@@ -96,16 +99,17 @@ async function translateGoogleC5(text, targetLang = 'zh-CN') {
   return out.join('\n\n');
 }
 
-async function translateGoogleGtx(text, targetLang = 'zh-CN') {
+async function translateGoogleGtx(text, targetLang = 'zh-CN', proxyUrl = '') {
   const chunks = chunkText(text, 1200);
   const out = [];
   for (const chunk of chunks) {
     const url =
       `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=` +
       encodeURIComponent(chunk);
-    const res = await fetch(url, {
+    const res = await smartFetch(url, {
       headers: { 'User-Agent': USER_AGENT },
-      signal: AbortSignal.timeout(10000),
+      timeoutMs: 10000,
+      proxyUrl,
     });
     if (!res.ok) throw new Error(`Google-GTX HTTP ${res.status}`);
     const data = await res.json();
@@ -116,7 +120,7 @@ async function translateGoogleGtx(text, targetLang = 'zh-CN') {
   return out.join('\n\n');
 }
 
-async function translateMyMemory(text, targetLang = 'zh-CN') {
+async function translateMyMemory(text, targetLang = 'zh-CN', proxyUrl = '') {
   // MyMemory GET limit is ~500 bytes per request
   const pair = targetLang === 'en' ? 'zh-CN|en' : 'en|zh-CN';
   const chunks = chunkText(text, 420);
@@ -126,9 +130,10 @@ async function translateMyMemory(text, targetLang = 'zh-CN') {
       'https://api.mymemory.translated.net/get?q=' +
       encodeURIComponent(chunk) +
       `&langpair=${encodeURIComponent(pair)}`;
-    const res = await fetch(url, {
+    const res = await smartFetch(url, {
       headers: { 'User-Agent': USER_AGENT },
-      signal: AbortSignal.timeout(10000),
+      timeoutMs: 10000,
+      proxyUrl,
     });
     if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
     const data = await res.json();
@@ -157,7 +162,7 @@ async function translateGemini(text, settings, { targetLang = 'zh-CN', isSnippet
   if (!apiKey) throw new Error('请先在设置中填写 Gemini API Key');
   const model = (settings.geminiModel || 'gemini-2.5-flash').trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
+  const res = await smartFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -165,7 +170,8 @@ async function translateGemini(text, settings, { targetLang = 'zh-CN', isSnippet
       contents: [{ role: 'user', parts: [{ text }] }],
       generationConfig: { temperature: 0.2 },
     }),
-    signal: AbortSignal.timeout(25000),
+    timeoutMs: 25000,
+    proxyUrl: settings.proxyUrl || '',
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -186,7 +192,7 @@ async function translateOpenAI(text, settings, { targetLang = 'zh-CN', isSnippet
   const model = (settings.openaiModel || 'glm-4-flash').trim();
   const url = baseUrl.endsWith('/chat/completions') ? baseUrl : `${baseUrl}/chat/completions`;
 
-  const res = await fetch(url, {
+  const res = await smartFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -200,7 +206,8 @@ async function translateOpenAI(text, settings, { targetLang = 'zh-CN', isSnippet
         { role: 'user', content: text },
       ],
     }),
-    signal: AbortSignal.timeout(25000),
+    timeoutMs: 25000,
+    proxyUrl: settings.proxyUrl || '',
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -391,6 +398,7 @@ export class TranslationManager {
 
   async translateNow(text, settings = this.settings, { targetLang = 'zh-CN', isSnippet = false } = {}) {
     const engine = settings.engine || 'auto';
+    const proxyUrl = settings.proxyUrl || '';
 
     if (engine === 'gemini') {
       return {
@@ -405,20 +413,20 @@ export class TranslationManager {
       };
     }
     if (engine === 'google-c5') {
-      return { translated: await translateGoogleC5(text, targetLang), provider: 'Google (免Key)' };
+      return { translated: await translateGoogleC5(text, targetLang, proxyUrl), provider: 'Google (免Key)' };
     }
     if (engine === 'google-gtx') {
-      return { translated: await translateGoogleGtx(text, targetLang), provider: 'Google GTX' };
+      return { translated: await translateGoogleGtx(text, targetLang, proxyUrl), provider: 'Google GTX' };
     }
     if (engine === 'mymemory') {
-      return { translated: await translateMyMemory(text, targetLang), provider: 'MyMemory (免Key)' };
+      return { translated: await translateMyMemory(text, targetLang, proxyUrl), provider: 'MyMemory (免Key)' };
     }
 
     // 'auto': resilient multi-engine free fallback chain
     const attempts = [
-      { name: 'Google (免Key)', fn: () => translateGoogleC5(text, targetLang) },
-      { name: 'Google GTX', fn: () => translateGoogleGtx(text, targetLang) },
-      { name: 'MyMemory (免Key)', fn: () => translateMyMemory(text, targetLang) },
+      { name: 'Google (免Key)', fn: () => translateGoogleC5(text, targetLang, proxyUrl) },
+      { name: 'Google GTX', fn: () => translateGoogleGtx(text, targetLang, proxyUrl) },
+      { name: 'MyMemory (免Key)', fn: () => translateMyMemory(text, targetLang, proxyUrl) },
     ];
     const errs = [];
     for (const attempt of attempts) {
@@ -429,7 +437,9 @@ export class TranslationManager {
         errs.push(`${attempt.name}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
-    throw new Error(`所有免费翻译通道暂时不可用 (${errs.join(' | ')})`);
+    const activeProxy = resolveProxyUrl(proxyUrl);
+    const proxyHint = activeProxy ? ` [代理: ${activeProxy}]` : ' [直连]';
+    throw new Error(`所有免费翻译通道暂时不可用${proxyHint} (${errs.join(' | ')})`);
   }
 
   /**
@@ -513,16 +523,17 @@ export class TranslationManager {
     const errs = [];
     for (const p of providers) {
       try {
-        const res = await fetch(p.url, {
+        const res = await smartFetch(p.url, {
           headers: { 'User-Agent': USER_AGENT },
-          signal: AbortSignal.timeout(8000),
+          timeoutMs: 8000,
+          proxyUrl: this.settings.proxyUrl || '',
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const ct = res.headers.get('content-type') || 'audio/mpeg';
         if (!ct.includes('audio') && !ct.includes('octet-stream')) {
           throw new Error(`Unexpected content-type: ${ct}`);
         }
-        const buf = Buffer.from(await res.arrayBuffer());
+        const buf = res.buffer;
         if (buf.length < 100) throw new Error('Empty audio payload');
         const mime = ct.includes('audio') ? ct.split(';')[0].trim() : 'audio/mpeg';
         const out = {

@@ -116,6 +116,7 @@ function sanitizeSettingsForState(s) {
     autoFollow: s.autoFollow,
     autoTranslate: s.autoTranslate !== false,
     wordTranslateEnabled: s.wordTranslateEnabled !== false,
+    proxyUrl: s.proxyUrl || '',
     geminiModel: s.geminiModel,
     openaiBaseUrl: s.openaiBaseUrl,
     openaiModel: s.openaiModel,
@@ -292,6 +293,7 @@ registerAppTool(
       autoFollow: z.boolean().optional(),
       autoTranslate: z.boolean().optional(),
       wordTranslateEnabled: z.boolean().optional(),
+      proxyUrl: z.string().optional(),
       geminiApiKey: z.string().optional(),
       geminiModel: z.string().optional(),
       openaiBaseUrl: z.string().optional(),
@@ -317,6 +319,7 @@ registerAppTool(
     description: 'App-only: run a quick test translation with provided settings.',
     inputSchema: {
       engine: z.enum(['auto', 'google-c5', 'google-gtx', 'mymemory', 'gemini', 'openai']).optional(),
+      proxyUrl: z.string().optional(),
       geminiApiKey: z.string().optional(),
       geminiModel: z.string().optional(),
       openaiBaseUrl: z.string().optional(),

@@ -26,6 +26,7 @@ const inpGeminiModel = $('inpGeminiModel');
 const inpOpenaiBase = $('inpOpenaiBase');
 const inpOpenaiModel = $('inpOpenaiModel');
 const inpOpenaiKey = $('inpOpenaiKey');
+const inpProxyUrl = $('inpProxyUrl');
 const testBox = $('testBox');
 const btnTest = $('btnTest');
 const btnClearCache = $('btnClearCache');
@@ -985,6 +986,7 @@ async function openSettings() {
       inpOpenaiBase.value = s.openaiBaseUrl || 'https://open.bigmodel.cn/api/paas/v4';
       inpOpenaiModel.value = s.openaiModel || 'glm-4-flash';
       inpOpenaiKey.value = s.openaiApiKey || '';
+      inpProxyUrl.value = s.proxyUrl || '';
       updateEngineVisibility();
     }
   } catch {
@@ -1027,6 +1029,7 @@ settingsPanel.addEventListener('click', (ev) => {
 function collectSettingsForm() {
   return {
     engine: selEngine.value,
+    proxyUrl: inpProxyUrl.value.trim(),
     geminiApiKey: inpGeminiKey.value.trim(),
     geminiModel: inpGeminiModel.value.trim() || 'gemini-2.5-flash',
     openaiBaseUrl: inpOpenaiBase.value.trim() || 'https://open.bigmodel.cn/api/paas/v4',
